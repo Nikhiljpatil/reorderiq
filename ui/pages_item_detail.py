@@ -40,7 +40,10 @@ def render() -> None:
 
     order = [s for s in analysis.table["SKU"]]
     order += sorted(set(analysis.details) - set(order))
-    sku = st.selectbox("Choose a SKU", order, format_func=plain, key="sku_picker")
+    sku = st.selectbox(
+        "Choose a SKU", order, format_func=plain, key="sku_picker",
+        help="Pick a SKU to see its demand history, forecast, reorder plan and explanation.",
+    )
     info = analysis.details[sku]
     plan, result = info["plan"], info["forecast"]
 
@@ -48,6 +51,13 @@ def render() -> None:
         st.subheader(URGENCY_LABELS[plan.urgency] + (" · dead-stock flag" if info["dead"] else ""))
     st.markdown(md(info["explanation"]))
     st.plotly_chart(_chart(sku, info))
+    history_days = len(info["series"])
+    st.caption(
+        "Chart: daily unit sales (solid line) and the 28-day forecast (dashed line) from the "
+        f"selected backtest model. The chart shows the last {min(HISTORY_DAYS, history_days)} "
+        "days of history; days with no sales are shown as zero. "
+        "Use the explanation below the urgency badge for how the order quantities were derived."
+    )
 
     adi = "infinite" if math.isinf(info["adi"]) else f"{info['adi']:.2f}"
     st.markdown(f"Pattern: **{info['pattern']}** (ADI {adi}, CV² {info['cv2']:.2f}) · "

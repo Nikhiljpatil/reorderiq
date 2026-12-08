@@ -15,15 +15,29 @@ def main() -> None:
     with st.sidebar:
         page = st.radio("Page", PAGES, key="page")
         st.header("Settings")
-        service = st.selectbox("Service level", SERVICE_LEVELS, index=1,
-                               format_func=lambda v: f"{v * 100:g}%", key="service_level")
-        lead = st.number_input("Default lead time (days)", 1, 365, 7, key="default_lead")
-        review = st.number_input("Review period (days)", 1, 90, 7, key="review_days")
+        service = st.selectbox(
+            "Service level", SERVICE_LEVELS, index=1,
+            format_func=lambda v: f"{v * 100:g}%", key="service_level",
+            help="Target probability of covering demand during the lead time plus the review "
+                 "period. Higher service levels mean more safety stock."
+        )
+        lead = st.number_input(
+            "Default lead time (days)", 1, 365, 7, key="default_lead",
+            help="Typical days between placing an order and receiving the delivery."
+        )
+        review = st.number_input(
+            "Review period (days)", 1, 90, 7, key="review_days",
+            help="Days between successive order reviews."
+        )
         as_of = None
-        if st.checkbox("Override as-of date", key="override"):
+        if st.checkbox("Override as-of date", key="override",
+                       help="Set a custom as-of date instead of using the latest sales date."):
             analysis = st.session_state.get("analysis")
             default = analysis.date_range[1] if analysis else "today"
-            as_of = st.date_input("As-of date", value=default, key="as_of")
+            as_of = st.date_input(
+                "As-of date", value=default, key="as_of",
+                help="Sales on or before this date are included in the analysis.",
+            )
     settings = {"service_level": service, "default_lead": int(lead), "review_days": int(review),
                 "as_of": as_of}
 

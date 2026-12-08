@@ -30,9 +30,16 @@ def render() -> None:
 
     st.subheader("Action list")
     left, right = st.columns(2)
-    urgencies = left.multiselect("Filter by urgency", list(URGENCY_LABELS),
-                                 format_func=URGENCY_LABELS.get, key="urgency_filter")
-    classes = right.multiselect("Filter by ABC class", ["A", "B", "C"], key="abc_filter")
+    urgencies = left.multiselect(
+        "Filter by urgency", list(URGENCY_LABELS),
+        format_func=URGENCY_LABELS.get, key="urgency_filter",
+        help="Critical = order immediately (stock runs out before delivery); "
+             "High = at or below the reorder point; Watch = close to it; OK = fine."
+    )
+    classes = right.multiselect(
+        "Filter by ABC class", ["A", "B", "C"], key="abc_filter",
+        help="ABC class by sales value: A = top 80%, B = up to 95%, C = the rest."
+    )
     table = analysis.table
     if urgencies:
         table = table[table["Urgency"].isin(urgencies)]

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
 import streamlit as st
@@ -20,6 +21,14 @@ def _clear_results() -> None:
         st.session_state.pop(key, None)
 
 
+@st.cache_data(show_spinner=False)
+def _cached_analysis(sales, items, service_level, review_days, as_of):
+    """Run the full pipeline, cached by input content so identical inputs are instant."""
+    return run_analysis(
+        sales, items, service_level=service_level, review_days=review_days, as_of=as_of
+    )
+
+
 def refresh(settings: dict) -> None:
     """(Re)run the analysis when inputs or sidebar settings have changed."""
     inputs = st.session_state.get("inputs")
@@ -35,9 +44,10 @@ def refresh(settings: dict) -> None:
         items, items_report = ingest.load_items(
             inputs["items"], {"lead_time_days": settings["default_lead"], "moq": 1, "on_order": 0})
         as_of: date | None = settings["as_of"]
-        st.session_state["analysis"] = run_analysis(
-            sales, items, service_level=settings["service_level"], review_days=settings["review_days"],
-            as_of=as_of, progress=lambda share: bar.progress(share, text="Analysing SKUs..."))
+        st.session_state["analysis"] = _cached_analysis(
+            sales, items, settings["service_level"], settings["review_days"], as_of
+        )
+        bar.progress(1.0, text="Analysing SKUs...")
         st.session_state["reports"] = (sales_report, items_report)
         st.session_state["signature"] = signature
     except ingest.IngestError as error:
@@ -77,11 +87,20 @@ def render(settings: dict) -> None:
         st.session_state["source"] = "demo"
 
     st.subheader("Or upload your own files")
-    sales_file = st.file_uploader("Sales CSV (date, sku, quantity, optional price)", type=["csv"],
-                                  key="sales_file")
+    sales_file = st.file_uploader(
+        "Sales CSV (date, sku, quantity, optional price)",
+        type=["csv"],
+        key="sales_file",
+        help="UTF-8 CSV with columns date, sku, quantity and optional price. "
+             "Up to 5 MB and 200,000 rows. Separators: comma, semicolon, tab or pipe.",
+    )
     items_file = st.file_uploader(
         "Items CSV (sku, stock_on_hand, lead_time_days, unit_cost, optional moq and on_order)",
-        type=["csv"], key="items_file")
+        type=["csv"],
+        key="items_file",
+        help="UTF-8 CSV with columns sku, stock_on_hand and unit_cost. "
+             "lead_time_days, moq and on_order fall back to the sidebar defaults.",
+    )
 
     mapping: dict[str, str] = {}
     if sales_file is not None:
@@ -93,16 +112,25 @@ def render(settings: dict) -> None:
         if columns:
             suggested = ingest.suggest_mapping(columns)
             options = [NOT_USED, *columns]
+            # hash() is randomised per Python process, so it cannot be used for a
+            # stable widget key; use a deterministic digest of the columns instead.
+            column_digest = sha256(repr(columns).encode()).hexdigest()[:24]
             for field, holder in zip(ingest.SALES_FIELDS, st.columns(4)):
                 choice = holder.selectbox(
-                    f"Column for {field}", options, index=options.index(suggested.get(field, NOT_USED)),
-                    format_func=plain, key=f"map_{field}_{abs(hash(tuple(columns)))}")
+                    f"Column for {field}", options,
+                    index=options.index(suggested.get(field, NOT_USED)),
+                    format_func=plain,
+                    key=f"map_{field}_{column_digest}",
+                    help=f"Choose the column that contains the {field} of each sales row.",
+                )
                 if choice != NOT_USED:
                     mapping[field] = choice
 
     if st.button("Run analysis", key="run"):
-        if sales_file is None or items_file is None:
-            st.error("Please upload both the sales CSV and the items CSV.")
+        missing = [name for name, file in (("sales CSV", sales_file), ("items CSV", items_file))
+                   if file is None]
+        if missing:
+            st.error(f"Please upload the {', '.join(missing)}.")
         else:
             _clear_results()
             st.session_state["inputs"] = {

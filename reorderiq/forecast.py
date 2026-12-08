@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.signal import lfilter
 
 MA = "Moving average (28d)"
 SES = "Exponential smoothing"
@@ -38,15 +39,30 @@ def holdout_length(history: int) -> int:
     return max(14, min(28, int(history * 0.2)))
 
 
+def _smooth_path(values: np.ndarray, alpha: float) -> np.ndarray:
+    """level[t] = alpha * values[t] + (1 - alpha) * level[t - 1], starting at values[0].
+
+    Vectorised equivalent of the recursive exponential-smoothing update. scipy's
+    lfilter computes y[n] = alpha * x[n] + zi with y[0] = alpha * x[0] + zi[0], so
+    zi = (1 - alpha) * values[0] makes the first level exactly values[0], matching
+    the recursive definition.
+    """
+    values = np.asarray(values, dtype=float)
+    levels, _ = lfilter(
+        [alpha], [1.0, alpha - 1.0], values, zi=[(1.0 - alpha) * values[0]]
+    )
+    return levels
+
+
 def ses_level(train: np.ndarray) -> float:
     """Smoothed level, with alpha picked by one-step squared error on the training data."""
-    values = train.tolist()
+    values = np.asarray(train, dtype=float)
     best_error, best_level = float("inf"), 0.0
     for alpha in SES_ALPHAS:
-        level, error = values[0], 0.0
-        for actual in values[1:]:
-            error += (actual - level) ** 2
-            level += alpha * (actual - level)
+        levels = _smooth_path(values, alpha)
+        # One-step-ahead forecast for values[t] (t >= 1) is levels[t - 1].
+        error = float(np.square(values[1:] - levels[:-1]).sum())
+        level = float(levels[-1])
         if error < best_error:
             best_error, best_level = error, level
     return best_level
@@ -57,12 +73,11 @@ def croston_sba(train: np.ndarray, alpha: float = CROSTON_ALPHA) -> float:
     days = np.flatnonzero(train > 0)
     if len(days) == 0:
         return 0.0
-    size, interval, previous = float(train[days[0]]), float(days[0] + 1), days[0]
-    for day in days[1:]:
-        size += alpha * (float(train[day]) - size)
-        interval += alpha * (float(day - previous) - interval)
-        previous = day
-    return (1 - alpha / 2) * size / interval
+    sizes = train[days].astype(float)
+    size = float(_smooth_path(sizes, alpha)[-1])
+    gaps = np.concatenate(([float(days[0] + 1)], np.diff(days).astype(float)))
+    interval = float(_smooth_path(gaps, alpha)[-1])
+    return (1.0 - alpha / 2.0) * size / interval
 
 
 def predict(model: str, train: np.ndarray, horizon: int) -> np.ndarray:
