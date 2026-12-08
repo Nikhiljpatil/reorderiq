@@ -1,0 +1,37 @@
+sku,stock_on_hand,lead_time_days,unit_cost,moq,on_order
+DEMO-001 Notebook,8,8,188.4,5,0
+DEMO-002 Gel pen,35,10,153.0,25,0
+DEMO-003 Stapler,158,10,148.2,1,0
+DEMO-004 Marker set,227,10,109.2,5,0
+DEMO-005 A4 ream,46,10,207.6,25,0
+DEMO-006 File folder,2094,8,190.2,25,0
+DEMO-007 Glue stick,80,8,151.2,1,0
+DEMO-008 Calculator,46,9,58.8,1,0
+DEMO-009 Whiteboard eraser,261,5,195.0,25,0
+DEMO-010 Lab coat,547,11,90.0,25,0
+DEMO-011 Safety goggles,306,9,149.4,1,0
+DEMO-012 USB drive,13,6,132.6,10,0
+DEMO-013 Notebook,185,8,223.8,10,0
+DEMO-014 Gel pen,339,11,227.4,10,0
+DEMO-015 Stapler,637,6,118.8,1,0
+DEMO-016 Marker set,2207,4,201.0,5,0
+DEMO-017 A4 ream,2,4,188.4,1,0
+DEMO-018 File folder,13,11,95.4,10,0
+DEMO-019 Glue stick,420,10,71.4,1,0
+DEMO-020 Calculator,641,6,16.8,1,0
+DEMO-021 Whiteboard eraser,2906,11,135.6,25,0
+DEMO-022 Lab coat,9,9,36.0,25,0
+DEMO-023 Safety goggles,14,5,102.0,5,0
+DEMO-024 USB drive,19,10,62.4,10,0
+DEMO-025 Notebook,520,6,130.2,5,0
+DEMO-026 Gel pen,2597,11,222.0,10,0
+DEMO-027 Stapler,7,8,152.4,10,0
+DEMO-028 Marker set,117,4,71.4,25,0
+DEMO-029 A4 ream,26,7,218.4,1,0
+DEMO-030 File folder,68,10,162.6,1,0
+DEMO-031 Glue stick,1262,11,27.6,10,0
+DEMO-032 Calculator,13,11,175.2,1,0
+DEMO-033 Whiteboard eraser,137,10,88.2,25,0
+DEMO-034 Lab coat,120,8,33.6,5,0
+DEMO-035 Safety goggles,120,6,172.8,5,0
+DEMO-036 USB drive,22,5,224.4,10,0
